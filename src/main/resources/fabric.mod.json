@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "busylib",
+  "version": "${version}",
+  "name": "BusyLib",
+  "description": "Custom dungeons generation system",
+  "authors": [],
+  "contact": {},
+  "license": "MIT",
+  "icon": "assets/busylib/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "net.ledok.busylib.BusyLibMod"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "fabric-api": "*",
+    "minecraft": "${minecraft_version}"
+  }
+}
