@@ -1,5 +1,6 @@
 package net.ledok.busylib;
 
+import net.ledok.busylib.event.BusyStateEvents;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.Collections;
@@ -35,7 +36,12 @@ public final class BusyState {
     public static void setBusy(UUID playerId, String reason) {
         Objects.requireNonNull(playerId, "playerId");
         String normalized = normalizeReason(reason);
-        BUSY_REASONS.computeIfAbsent(playerId, k -> ConcurrentHashMap.newKeySet()).add(normalized);
+        boolean added = BUSY_REASONS
+                .computeIfAbsent(playerId, k -> ConcurrentHashMap.newKeySet())
+                .add(normalized);
+        if (added) {
+            BusyStateEvents.CHANGED.invoker().onChanged(playerId, normalized, true);
+        }
     }
 
     public static void setBusy(ServerPlayer player, String reason) {
@@ -51,9 +57,12 @@ public final class BusyState {
         if (reasons == null) {
             return;
         }
-        reasons.remove(normalized);
+        boolean removed = reasons.remove(normalized);
         if (reasons.isEmpty()) {
             BUSY_REASONS.remove(playerId, reasons);
+        }
+        if (removed) {
+            BusyStateEvents.CHANGED.invoker().onChanged(playerId, normalized, false);
         }
     }
 
@@ -64,8 +73,14 @@ public final class BusyState {
     }
 
     public static void clearAll(UUID playerId) {
-        if (playerId != null) {
-            BUSY_REASONS.remove(playerId);
+        if (playerId == null) {
+            return;
+        }
+        Set<String> removed = BUSY_REASONS.remove(playerId);
+        if (removed != null && !removed.isEmpty()) {
+            for (String reason : new HashSet<>(removed)) {
+                BusyStateEvents.CHANGED.invoker().onChanged(playerId, reason, false);
+            }
         }
     }
 
